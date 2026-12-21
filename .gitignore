@@ -1,11 +1,102 @@
-﻿node_modules/
+# ==========================================
+# Haro's Companions - Git Ignore
+# ==========================================
+
+# Dependencies
+node_modules/
+jspm_packages/
+bower_components/
+
+# Build outputs
 dist/
 out/
 release/
+build/Release/
+.next/
+.nuxt/
+.output/
+.nitro/
+.vuepress/dist/
+.svelte-kit/
+**/.vitepress/dist/
+.astro/
+
+# Logs
+logs/
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Environment variables and private data
 .env
 .env.*
+!.env.example
 data.json
 
+# Local installers and backup files
 Git-2.56.1.2-64-bit.exe
 overlay - Copy.html
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage and diagnostics
+coverage/
+.nyc_output/
+*.lcov
+report.*.*.*.*.json
+lib-cov/
+
+# Caches
+.cache/
+.parcel-cache/
+.npm/
+.pnpm-store/
+.grunt/
+.fusebox/
+.dynamodb/
+.firebase/
+.turbo/
+.nx/cache/
+.nx/workspace-data/
+.nx/migrate-runs/
+
+# TypeScript
+*.tsbuildinfo
+
+# Editor and tool files
+.eslintcache
+.stylelintcache
+.node_repl_history
+.vscode-test/
+.tern-port
+
+# Package archives
+*.tgz
+.yarn-integrity
+
+# Yarn
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+.vite/
+
+# Other generated files
+web_modules/
+.temp/
+.docusaurus/
+.serverless/
+.pnp/
