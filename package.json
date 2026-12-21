@@ -26,6 +26,12 @@
       "overlay.html",
       "package.json"
     ],
+    "electronLanguages": [
+      "en-US",
+      "vi",
+      "zh-CN",
+      "zh-TW"
+    ],
     "extraResources": [
       { "from": "build/icon.ico", "to": "icon.ico" }
     ],
