@@ -1,0 +1,11 @@
+﻿node_modules/
+dist/
+out/
+release/
+*.log
+.env
+.env.*
+data.json
+
+Git-2.56.1.2-64-bit.exe
+overlay - Copy.html

@@ -1,0 +1,174 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Companions</title>
+<style>.opt{display:flex;gap:8px;align-items:center;font-weight:700;background:#fffa;padding:6px 14px;border-radius:14px}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;font-family:"Baloo 2","Comic Sans MS","Segoe UI",sans-serif;color:#7a3b66}
+#bg{position:fixed;inset:0;z-index:0}
+#ui{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:22px;gap:14px}
+h1{margin:0;text-align:center;font-size:clamp(26px,5vw,46px);text-shadow:0 3px 0 #fff}
+.page{display:none;flex:1;min-height:0;flex-direction:column;gap:14px}.page.on{display:flex}
+#home{align-items:center;justify-content:center}
+.btn{border:0;border-radius:999px;padding:12px 26px;font:inherit;font-size:18px;font-weight:700;color:#fff;cursor:pointer;
+ background:linear-gradient(135deg,#ff8fc7,#ffa6a6);box-shadow:0 5px 0 #d96ba2;transition:.15s}
+.btn:hover{transform:translateY(-2px) scale(1.04)}.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #d96ba2}
+.btn.blue{background:linear-gradient(135deg,#8fd3ff,#a6a6ff);box-shadow:0 5px 0 #6c8fd9}
+.btn.big{font-size:26px;padding:18px 38px;animation:pulse 1.6s infinite}.btn.sm{font-size:14px;padding:6px 14px}
+@keyframes pulse{50%{transform:scale(1.06)}}
+#drop{border:3px dashed #ff8fc7;border-radius:22px;padding:16px;text-align:center;background:#fff8;font-weight:700}
+#drop.over{background:#ffe0f0;border-color:#8fd3ff}
+#grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;align-content:start;padding:4px}
+.card{background:#fffd;border-radius:20px;padding:10px;box-shadow:0 6px 18px #d96ba255;display:flex;flex-direction:column;gap:6px;position:relative}
+.card .pv{height:150px;border-radius:14px;background:repeating-conic-gradient(#fde 0 25%,#fff 0 50%) 0 0/20px 20px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pv img,.pv video{max-width:100%;max-height:100%}
+.card input.nm{border:0;background:transparent;font:inherit;font-weight:700;font-size:16px;color:#7a3b66;text-align:center;border-bottom:2px dotted #ffb3d9;width:100%}
+.card small{text-align:center;opacity:.8}
+.x{position:absolute;top:6px;right:6px;border:0;border-radius:50%;width:26px;height:26px;background:#fff;cursor:pointer;color:#d96ba2}
+#modal{position:fixed;inset:0;background:#0006;z-index:5;display:none;align-items:center;justify-content:center}
+#modal .box{background:#fff;border-radius:24px;padding:20px;width:min(460px,92vw);max-height:90vh;overflow:auto}
+.row{display:flex;align-items:center;gap:8px;margin:7px 0}.row label{flex:0 0 150px;font-weight:700;font-size:14px}.row input[type=text],.row select{flex:1;padding:5px;border-radius:8px;border:2px solid #ffc4e2}
+.row input[type=range]{flex:1}
+.card.asleep .pv{filter:grayscale(1);opacity:.45}
+.btn.sleepbtn.off{background:linear-gradient(135deg,#bbb,#999);box-shadow:0 5px 0 #777}
+</style></head><body>
+<canvas id="bg"></canvas>
+<div id="ui">
+ <h1>✿ Companion Land ✿</h1>
+ <div class="page on" id="home">
+  <button class="btn big" id="live">Bring companions to life!</button>
+  <button class="btn blue" id="goManage">Manage companions</button>
+  <button class="btn sm" id="fsb">⛶ Fullscreen</button>
+  <label class="opt"><input type="checkbox" id="optLogin"> Start with system</label>
+  <label class="opt"><input type="checkbox" id="optAwake"> Bring companions to life automatically on startup</label>
+ </div>
+ <div class="page" id="manage">
+  <div style="display:flex;gap:10px;justify-content:space-between">
+   <button class="btn sm blue" id="back">← Back</button>
+   <button class="btn sm" id="add">+ Add files</button>
+   <button class="btn sm" id="live2">Bring companions to life!</button>
+  </div>
+  <div id="drop">Drag &amp; drop images, GIFs or videos here ✨</div>
+  <div id="grid"></div>
+ </div>
+</div>
+<div id="modal"><div class="box"><h3 id="mt"></h3><div id="form"></div><div style="text-align:right"><button class="btn sm" id="mc">Done</button></div></div></div>
+<script src="common.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+let D={companions:[],counter:0};
+const VID=/\.(mp4|webm|mkv|mov|m4v|ogv)$/i,IMG=/\.(png|gif|jpe?g|webp|bmp|apng|avif|svg)$/i;
+const save=()=>api.save(D);
+const BUILTIN=[
+ {name:'Pink glow frame',s:{border:true,bw:5,bstyle:'gradient',c1:'#ff8fc7',c2:'#8fd3ff',shape:'rect',banim:'glow'}},
+ {name:'Round avatar',s:{border:true,bw:6,bstyle:'solid',c1:'#ffffff',shape:'circle',banim:'none'}},
+ {name:'Sticker outline (PNG)',s:{border:true,bw:3,bstyle:'solid',c1:'#ffffff',bo:100,shape:'contour'}},
+ {name:'Ghost 40%',s:{opacity:40,border:false}}];
+async function init(){
+ D=await api.load();
+ D.presets=D.presets||JSON.parse(JSON.stringify(BUILTIN));
+ D.settings=D.settings||{autoAwake:false};
+ $('#optLogin').checked=await api.getLogin();
+ $('#optAwake').checked=D.settings.autoAwake;
+ render();
+}
+$('#optLogin').onchange=e=>api.setLogin(e.target.checked);
+$('#optAwake').onchange=e=>{D.settings.autoAwake=e.target.checked;save()};
+
+api.on('refresh',init);init();
+
+function show(p){document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id===p))}
+$('#goManage').onclick=()=>show('manage');$('#back').onclick=()=>show('home');
+$('#fsb').onclick=()=>api.fullscreen();
+const live=()=>{save();api.wake()};$('#live').onclick=live;$('#live2').onclick=live;
+$('#add').onclick=async()=>addPaths(await api.pick());
+const dz=document.body;
+addEventListener('dragover',e=>{e.preventDefault();$('#drop').classList.add('over')});
+addEventListener('dragleave',()=>$('#drop').classList.remove('over'));
+addEventListener('drop',e=>{e.preventDefault();$('#drop').classList.remove('over');show('manage');addPaths([...e.dataTransfer.files].map(f=>api.pathOf(f)))});
+
+function addPaths(ps){
+ for(const p of ps){if(!VID.test(p)&&!IMG.test(p))continue;D.counter++;
+  D.companions.push({id:'c'+Date.now()+Math.random().toString(36).slice(2,6),name:'Companion '+D.counter,path:p,
+   type:VID.test(p)?'video':'image',added:Date.now(),total:0,s:{...DEFAULTS},x:null,y:null,w:0,h:0,hidden:false,locked:false,crop:{x:0,y:0,w:1,h:1}})}
+ save();render();
+}
+const fmt=ms=>{let s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);s%=60;return `${h}h ${m}m ${s}s`};
+function render(){
+ const g=$('#grid');g.innerHTML='';
+ if(!D.companions.length)g.innerHTML='<p style="grid-column:1/-1;text-align:center">No companions yet. Add some files! 🌸</p>';
+ D.companions.forEach(c=>{
+  const d=document.createElement('div');d.className='card';
+  const src=fileUrl(c.path);
+  d.innerHTML=`<button class="x" title="Remove">✕</button><div class="pv">${c.type==='video'?`<video src="${src}" muted loop autoplay></video>`:`<img src="${src}">`}</div>
+  <input class="nm" value="${c.name.replace(/"/g,'&quot;')}"><small>Added: ${new Date(c.added).toLocaleDateString()}</small><small>Together: ${fmt(c.total)}</small>
+   <button class="btn sm blue">Customize</button><button class="btn sm sleepbtn"></button>`;
+  d.querySelector('.nm').onchange=e=>{c.name=e.target.value||c.name;save()};
+  d.querySelector('.x').onclick=()=>{if(confirm('Remove "'+c.name+'"?')){D.companions=D.companions.filter(x=>x!==c);save();render()}};
+   d.querySelector('.btn.blue').onclick=()=>custom(c);
+   const sb=d.querySelector('.sleepbtn');
+   const upd=()=>{sb.textContent=c.asleep?'🌙 Asleep':'☀️ Awake';sb.classList.toggle('off',!!c.asleep);d.classList.toggle('asleep',!!c.asleep)};
+   upd();
+   sb.onclick=()=>{c.asleep=!c.asleep;save();upd()};
+  g.appendChild(d);
+ });
+}
+const F=[['name','Name','text'],['opacity','Opacity %','range',0,100],['border','Show border','check'],['bw','Border width','range',1,30],
+ ['bstyle','Border style','sel',['solid','gradient']],['c1','Border color 1','color'],['c2','Gradient color 2','color'],['bo','Border opacity %','range',0,100],
+ ['shape','Border shape','sel',['rect','square','circle','contour']],['banim','Border animation (not for contour)','sel',['none','rotate','pulse','glow']],
+ ['motion','Movement','sel',['none','orbit','spin','patrol','hop','shake','spin1','dash']],['trigger','Trigger (for hop/shake/spin1/dash)','sel',['periodic','random']],
+ ['interval','Interval (sec)','range',1,60]];
+const LBL={rect:'rectangle',square:'square',circle:'circle',contour:'contour (follows PNG shape)',orbit:'run along screen edge',spin:'spin in place',patrol:'patrol along bottom',hop:'hop',shake:'shake',spin1:'spin once',dash:'dash across'};
+function custom(c){
+ $('#mt').textContent='Customize — '+c.name;const f=$('#form');f.innerHTML='';
+ F.forEach(([k,l,t,a,b])=>{
+  const r=document.createElement('div');r.className='row';r.innerHTML=`<label>${l}</label>`;
+  const o=k==='name'?c:c.s;let i;
+  if(t==='sel'){i=document.createElement('select');a.forEach(v=>i.add(new Option(LBL[v]||v,v)));i.value=o[k]}
+  else{i=document.createElement('input');i.type=t==='check'?'checkbox':t;if(t==='range'){i.min=a;i.max=b}
+   if(t==='check')i.checked=o[k];else i.value=o[k]}
+  i.oninput=()=>{o[k]=t==='check'?i.checked:t==='range'?+i.value:i.value;save();if(k==='name')render()};
+  r.appendChild(i);f.appendChild(r)});
+  presetUI(c,f);
+ $('#modal').style.display='flex';
+}
+$('#mc').onclick=()=>{$('#modal').style.display='none';render()};
+function presetUI(c,f){
+ const w=document.createElement('div');
+ w.style.cssText='margin-top:12px;padding-top:10px;border-top:2px dotted #ffc4e2';
+ w.innerHTML=`<b>Presets</b>
+  <div class="row"><select id="ps"></select></div>
+  <div class="row"><button class="btn sm" id="pa">Apply</button><button class="btn sm blue" id="pall">Apply to all</button><button class="btn sm" id="pd">Delete</button></div>
+  <div class="row"><input type="text" id="pn" placeholder="New preset name"><button class="btn sm" id="psv">Save current</button></div>`;
+ f.appendChild(w);
+ const ps=w.querySelector('#ps');
+ D.presets.forEach((p,i)=>ps.add(new Option(p.name,i)));
+ const cur=()=>D.presets[+ps.value];
+ w.querySelector('#pa').onclick=()=>{if(cur()){Object.assign(c.s,cur().s);save();custom(c)}};
+ w.querySelector('#pall').onclick=()=>{if(cur()&&confirm('Apply "'+cur().name+'" to ALL companions?')){D.companions.forEach(x=>Object.assign(x.s,cur().s));save();custom(c)}};
+ w.querySelector('#pd').onclick=()=>{if(cur()&&confirm('Delete preset "'+cur().name+'"?')){D.presets.splice(+ps.value,1);save();custom(c)}};
+ w.querySelector('#psv').onclick=()=>{
+  const n=w.querySelector('#pn').value.trim();if(!n)return;
+  D.presets.push({name:n,s:JSON.parse(JSON.stringify(c.s))});save();custom(c)};
+}
+
+
+// ---- kawaii animated background ----
+const cv=$('#bg'),x=cv.getContext('2d'),E=['💖','⭐','🌸','✨','🫧','🎀','☁️'];let P=[],M={x:-999,y:-999};
+const rs=()=>{cv.width=innerWidth;cv.height=innerHeight};rs();addEventListener('resize',rs);
+const mk=(bx,by,burst)=>{const a=Math.random()*6.28,v=burst?2+Math.random()*4:0;return{x:bx??Math.random()*cv.width,y:by??Math.random()*cv.height,
+ s:16+Math.random()*26,vx:Math.cos(a)*v+(Math.random()-.5)*.4,vy:Math.sin(a)*v-.3-Math.random()*.5,e:E[Math.random()*E.length|0],r:Math.random()*6,life:burst?90:1e9}};
+for(let i=0;i<45;i++)P.push(mk());
+addEventListener('mousemove',e=>{M.x=e.clientX;M.y=e.clientY});
+addEventListener('mousedown',e=>{for(let i=0;i<12;i++)P.push(mk(e.clientX,e.clientY,true))});
+(function loop(t){
+ const g=x.createLinearGradient(0,0,cv.width,cv.height),h=Math.sin(t/4000)*20;
+ g.addColorStop(0,`hsl(${330+h},100%,90%)`);g.addColorStop(.5,`hsl(${290+h},100%,92%)`);g.addColorStop(1,`hsl(${200+h},100%,90%)`);
+ x.fillStyle=g;x.fillRect(0,0,cv.width,cv.height);
+ P=P.filter(p=>p.life>0);
+ for(const p of P){p.life--;const dx=p.x-M.x,dy=p.y-M.y,d=Math.hypot(dx,dy);
+  if(d<140){p.vx+=dx/d*.35;p.vy+=dy/d*.35}
+  p.vx*=.97;p.vy=p.vy*.97-.004;p.x+=p.vx+Math.sin(t/900+p.r);p.y+=p.vy;p.r+=.01;
+  if(p.y<-40)p.y=cv.height+30;if(p.x<-40)p.x=cv.width+30;if(p.x>cv.width+40)p.x=-30;
+  if(p.life<1e8&&p.life<=0)continue;
+  x.globalAlpha=p.life<30?p.life/30:.85;x.font=p.s+'px serif';x.save();x.translate(p.x,p.y);x.rotate(Math.sin(p.r)*.4);x.fillText(p.e,0,0);x.restore()}
+ x.globalAlpha=1;requestAnimationFrame(loop)})(0);
+</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"e5e744afbd31498397414cf689428e6f","spa":2}' crossorigin="anonymous"></script>
+</body></html>
